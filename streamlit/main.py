@@ -55,7 +55,6 @@ def add_attendance(slot, player):
 
 st.set_page_config(page_title="選手排班", layout="wide")
 st.title("選手排班")
-st.caption("選手分數由 SQLite 名冊帶入。新增出席會存入資料庫，請假保留在目前的工作階段。")
 
 sample = pd.read_csv(SAMPLE_FILE)
 players, additions = initialize_database(sample)
