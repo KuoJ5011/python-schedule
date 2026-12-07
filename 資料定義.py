@@ -6,7 +6,6 @@ STATUS_AVAILABLE = "available"
 STATUS_UNAVAILABLE = "unavailable"
 STATUS_LEAVE = "leave"
 
-VALID_PERIODS = ("8:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-18:00")
 # 能力量化指標欄位（對應能力評估表代號 a~g）
 METRIC_COLUMNS = ("a", "b", "c", "d", "e", "f", "g")
 
@@ -29,12 +28,9 @@ class ValidationResult:
     data: Optional[pd.DataFrame] = None
 
 @dataclass
-class PlayerMetrics:
-    player_id: str
-    scores: Dict[str, float]
-
-@dataclass
 class SystemDataset:
     schedule_long: pd.DataFrame
     metrics_df: pd.DataFrame
+    extra_metrics_df: Optional[pd.DataFrame] = None
+    player_mapping: Dict[str, str] = field(default_factory=dict)
     warnings: List[str] = field(default_factory=list)
