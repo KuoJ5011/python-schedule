@@ -1,10 +1,10 @@
 import re 
-from typing import Iterable, Tuple, Union
+from typing import Iterable, Tuple, Union, Dict, List, Optional
 import pandas as pd
 from 資料定義 import ( METRIC_COLUMNS, STATUS_AVAILABLE, STATUS_UNAVAILABLE, SystemDataset, VALID_PERIODS, ValidationResult,)
 
-TRUE_VALUES = {"true"}
-FALSE_VALUES = {"false","none"}
+TRUE_VALUES = {"true", "TRUE"}
+FALSE_VALUES = {"false", "FALSE","none"}
 SLOT_PATTERN = re.compile(r"^([^_]+)_([abcd])$", re.IGNORECASE)
 
 def _read_csv_safe(source: Union[str, object]) -> pd.DataFrame:
