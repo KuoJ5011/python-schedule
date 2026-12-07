@@ -6,7 +6,7 @@ STATUS_AVAILABLE = "available"
 STATUS_UNAVAILABLE = "unavailable"
 STATUS_LEAVE = "leave"
 
-VALID_PERIODS = ("ta", "tb", "tc", "td")
+VALID_PERIODS = ("8:00-10:00", "10:00-12:00", "12:00-14:00", "14:00-16:00", "16:00-18:00")
 METRIC_COLUMNS = ("a", "b", "c", "d", "e", "f", "g")
 
 @dataclass
