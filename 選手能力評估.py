@@ -21,38 +21,52 @@ for i in range(5):
 
 #選手能力評估
 from numpy._core.numerictypes import int64
+import pandas as pd
 import numpy as np
 from scipy.optimize import linear_sum_assignment
+
+#讀檔
 df = pd.read_csv("時間表 - 能力評估.csv",header = 2, encoding = "utf-8-sig")
 df2 = df.rename(columns={"Unnamed: 8":"總計"})
+
+#排順位、決定順位權重底數
+K = 3
+B = 10000
+
+#取得選手在個欄位的分數表(50*6)和名字
+names = df2["代號"]
 cols = ["正一","正二","正三","反一","反二","反三"]
 matrix = df2[cols].to_numpy(dtype = int64)
-names = df2["代號"].tolist()
-K,B = 3,10**4
 
-total = df2.iloc[:,8]
-order = np.lexsort((df2["代號"].to_numpy(),total.to_numpy()))
-tb = np.empty(len(df2),dtype = int64)
-tb[order] = np.arange(len(df2))
+#加上一項修正處理總分同分狀況
+tb = df2["總計"].rank(method = "first").to_numpy().astype(int)
+tb_col = tb.reshape(-1,1)
 
-big_matrix = np.hstack([matrix*B**(K+1-k)+tb[:,None]*(K+1-k) for k in range(1,K+1)])
+#每個順位都做一張表(*該順位的權重)
+blocks = []
+for i in range(1,K+1):
+  W = B**(K+1-i)
+  d_matrix = matrix*W+tb_col
+  blocks.append(d_matrix)
+
+#把表結合成一張大表
+big_matrix = np.hstack(blocks)
+
+#跑module分配
 r,c = linear_sum_assignment(big_matrix,maximize = True)
-table = {p:{}for p in cols}
 
-rows = []
+#轉換回欄位和順位
+final_list = []
 for i,j in zip(r,c):
-  pos = j%6
-  rank = j//6+1
-  rows.append({
-      "順位":rank,
-      "欄位":cols[pos],
-      "選手":names[i],
-      "分數":matrix[i,pos],
-  })
-result = pd.DataFrame(rows)
+ final_list.append({"欄位":cols[j%6],"順位":j//6+1,"選手":names[i],"分數":matrix[i,j%6]})
+result = pd.DataFrame(final_list)
 
-bitable = result.pivot(index = "順位", columns = "欄位", values = "選手")
-bitable = bitable[cols]
-bitable.index = [f"順位{k}" for k in bitable.index]
-bitable = bitable.fillna("-")
-bitable
+#輸出成表格
+result["顯示"] = result["選手"] + " (" + result["分數"].astype(str)+")"
+table = result.pivot(index = "順位",columns = "欄位", values = "顯示")
+table = table[cols]
+table.index = [f"順位{i}" for i in range(1,4)]
+table = table.fillna("-")
+
+#匯出
+table.to_csv("上場順位表.csv",encoding = "utf-8-sig")
