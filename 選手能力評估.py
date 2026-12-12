@@ -19,44 +19,40 @@ for i in range(5):
  print(*mix_points[i].values())
 
 
-#選手能力評估(未完成，目前考慮當同一個選手在多個位置都是最高分時的情況，還未考慮多個選手在同一位置獲得相同最高分的情況)
-df2 = pd.read_csv("時間表 - 能力評估.csv",header = 2, encoding = "utf-8-sig")
-cols_position = ["正一","正二","正三","反一","反二","反三"]
+#選手能力評估
+from numpy._core.numerictypes import int64
+import numpy as np
+from scipy.optimize import linear_sum_assignment
+df = pd.read_csv("時間表 - 能力評估.csv",header = 2, encoding = "utf-8-sig")
+df2 = df.rename(columns={"Unnamed: 8":"總計"})
+cols = ["正一","正二","正三","反一","反二","反三"]
+matrix = df2[cols].to_numpy(dtype = int64)
+names = df2["代號"].tolist()
+K,B = 3,10**4
 
-#檢查一個maxpoint底下是否有多個選手
-def check_dup_same_maxpoint(df,col):
-  #col單一欄位
-  max_mixpoint = df[col].max()
-  player = df.loc[df[col] == max_mixpoint, "代號"].tolist()
-  return player,max_mixpoint
+total = df2.iloc[:,8]
+order = np.lexsort((df2["代號"].to_numpy(),total.to_numpy()))
+tb = np.empty(len(df2),dtype = int64)
+tb[order] = np.arange(len(df2))
 
-#決定位置
-def decide_position(df,col,playerlist,checklist):
-  #col多欄位 col_position
-  dict_decision = {}
-  for i in range(len(checklist)):
-    gap_list = []
-    for j in checklist[i]:
-      max_mixpoint = df[col[int(j)]].max()
-      second_mixpoint = sorted(df[col[int(j)]],reverse = True)[1]
-      gap = max_mixpoint-second_mixpoint
-      gap_list.append(gap)
-    
-    best_local_idx = gap_list.index(max(gap_list))
-    best_col_idx = checklist[i][best_local_idx]
-    
-    best_col = col[best_col_idx]
-    best_player = playerlist[i]
-    dict_decision[best_player] = best_col
-  return dict_decision
+big_matrix = np.hstack([matrix*B**(K+1-k)+tb[:,None]*(K+1-k) for k in range(1,K+1)])
+r,c = linear_sum_assignment(big_matrix,maximize = True)
+table = {p:{}for p in cols}
 
+rows = []
+for i,j in zip(r,c):
+  pos = j%6
+  rank = j//6+1
+  rows.append({
+      "順位":rank,
+      "欄位":cols[pos],
+      "選手":names[i],
+      "分數":matrix[i,pos],
+  })
+result = pd.DataFrame(rows)
 
-dup_list = []
-for i in range(6):
- print(check_dup_same_maxpoint(df2, cols_position[i]))
- dup_list.append(check_dup_same_maxpoint(df2,cols_position[i])[0][0])
-#counts = Counter(dup_list)印出Counter({'P43': 4, 'P22': 1, 'P30': 1})
-pos = defaultdict(list)
-for i ,x in enumerate(dup_list):
-  pos[x].append(i)
-print(decide_position(df2,cols_position,list(dict(pos).keys()),list(dict(pos).values())))
+bitable = result.pivot(index = "順位", columns = "欄位", values = "選手")
+bitable = bitable[cols]
+bitable.index = [f"順位{k}" for k in bitable.index]
+bitable = bitable.fillna("-")
+bitable
