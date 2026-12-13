@@ -384,7 +384,8 @@ with result_tab:
             ~updated_starting["player"].isin(starting["player"]), "player"
         ]
         action = "取消請假" if is_absent else "請假"
-        message = f"{slot}｜{player}已{action}。"
+        absent_summary = "、".join(absent_players) if absent_players else "無"
+        message = f"{slot}｜{player}已{action}。目前已請假：{absent_summary}。"
         if not new_starters.empty:
             label = "新進上場推薦" if is_absent else "遞補上場"
             message += f"{label}：{'、'.join(new_starters)}。"
