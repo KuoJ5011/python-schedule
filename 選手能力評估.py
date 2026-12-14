@@ -20,35 +20,39 @@ for i in range(5):
 
 
 #選手能力評估
-from numpy._core.numerictypes import int64
 import pandas as pd
 import numpy as np
 from scipy.optimize import linear_sum_assignment
-
-#讀檔
-df = pd.read_csv("時間表 - 能力評估.csv",header = 2, encoding = "utf-8-sig")
-df2 = df.rename(columns={"Unnamed: 8":"總計"})
+#資料準備
+df = pd.read_csv("Ability.csv", header = 1, encoding="utf-8-sig")
+df.insert(8,"總計",df["a"]+df["b"]+df["c"]+df["d"]+df["e"])
+df.insert(9,"正一",df["a"]+2*df["b"]+3*df["c"]+2*df["d"])
+df.insert(10,"正二",df["a"]+2*df["b"]+df["c"]+2*df["d"]+2*df["e"])
+df.insert(11,"正三",df["a"]+df["b"]+2*df["c"]+2*df["d"]+3*df["e"])
+df.insert(12,"反一",df["a"]+2*df["b"]+2*df["c"]+2*df["e"])
+df.insert(13,"反二",df["a"]+3*df["b"]+2*df["c"]+2*df["d"])
+df.insert(14,"反三",df["a"]+2*df["b"]+df["c"]+2*df["d"]+3*df["e"])
 
 #排順位、決定順位權重底數
 K = 3
 B = 10000
 
-#取得選手在個欄位的分數表(50*6)和名字
-names = df2["代號"]
+#取得選手在個欄位的分數表(人數*6)和名字
+names = df["代號"].to_numpy()
 cols = ["正一","正二","正三","反一","反二","反三"]
-matrix = df2[cols].to_numpy(dtype = int64)
+matrix = df[cols].to_numpy(dtype = np.int64)
 
 #加上一項修正處理總分同分狀況
-tb = df2["總計"].rank(method = "first").to_numpy().astype(int)
+tb = (df["總計"]+0.01*(df["f"]-df["g"])).rank(method = "first").to_numpy().astype(int)
 tb_col = tb.reshape(-1,1)
 
 #每個順位都做一張表(*該順位的權重)
 blocks = []
 for i in range(1,K+1):
   W = B**(K+1-i)
-  d_matrix = matrix*W+tb_col
+  d_matrix = matrix*W+tb_col*(K+1-i)
   blocks.append(d_matrix)
-
+  
 #把表結合成一張大表
 big_matrix = np.hstack(blocks)
 
@@ -65,7 +69,7 @@ result = pd.DataFrame(final_list)
 result["顯示"] = result["選手"] + " (" + result["分數"].astype(str)+")"
 table = result.pivot(index = "順位",columns = "欄位", values = "顯示")
 table = table[cols]
-table.index = [f"順位{i}" for i in range(1,4)]
+table.index = [f"順位{i}" for i in range(1, len(table) + 1)]
 table = table.fillna("-")
 
 #匯出
