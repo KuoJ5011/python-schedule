@@ -118,7 +118,7 @@ def recalculate_slot(
     availability: pd.DataFrame,
     slot: str,
     absences: Iterable[str],
-    required_players: int = 3,
+    required_players: int = 6,
 ) -> dict:
     """重算某個時段：扣掉請假後的名單，以選手能力評估分配辯位。
 
@@ -156,7 +156,7 @@ def build_change_message(
     action: str,
     old_result: dict,
     new_result: dict,
-    required_players: int = 3,
+    required_players: int = 6,
 ) -> str:
     message = f"{slot}｜{player}已{action}。"
 

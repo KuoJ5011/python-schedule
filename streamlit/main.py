@@ -52,7 +52,7 @@ with st.sidebar:
     time_upload = st.file_uploader("Time.csv（選手可出席時段）", type="csv")
     ability_upload = st.file_uploader("Ability.csv（選手分數）", type="csv")
     st.header("排班條件")
-    min_attendees = st.number_input("最低出席人數", min_value=1, value=3, step=1)
+    min_attendees = st.number_input("最低出席人數", min_value=1, value=6, step=1)
     holiday_weight = st.number_input(
         "假日加權分數", min_value=0.0, value=0.0, step=0.5,
         help="星期六、日的時段總分加上此分數；不想優先安排假日請填 0。",
