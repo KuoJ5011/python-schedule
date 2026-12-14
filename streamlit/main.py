@@ -58,8 +58,7 @@ with st.sidebar:
         help="星期六、日的時段總分加上此分數；不想優先安排假日請填 0。",
     )
     year = st.number_input(
-        "時間表的年份", min_value=2000, max_value=2100, value=date.today().year, step=1,
-        help="Time.csv 的日期（例如 1月1日）沒有年份，用來判斷星期幾與是否為假日。",
+        "時間表的年份", min_value=2000, max_value=2100, value=date.today().year, step=1
     )
 
 missing = [name for name, upload in (("Time.csv", time_upload), ("Ability.csv", ability_upload))
