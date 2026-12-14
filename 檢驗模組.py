@@ -5,7 +5,7 @@ from 資料定義 import ( METRIC_COLUMNS, STATUS_AVAILABLE, STATUS_UNAVAILABLE,
 
 TRUE_VALUES = {"true", "TRUE"}
 FALSE_VALUES = {"false", "FALSE","none"}
-SLOT_PATTERN = re.compile(r"^([^_]+)_([abcd])$", re.IGNORECASE)
+SLOT_PATTERN = re.compile(rf"^([^_]+)_([{''.join(VALID_PERIODS)}])$", re.IGNORECASE)
 
 def _read_csv_safe(source: Union[str, object]) -> pd.DataFrame:
     try:
@@ -27,8 +27,8 @@ def _parse_checkbox(raw_val: object) -> Tuple[bool, Optional[str]]:
 
 def validate_schedule_csv(
     source: Union[str, object],
-    id_col: str = "player_id",)
-  ValidationResult:
+    id_col: str = "player_id",
+) -> ValidationResult:
     errors = []
     warnings = []
     try:
@@ -55,7 +55,7 @@ def validate_schedule_csv(
         match = SLOT_PATTERN.match(col)
         if not match:
             errors.append(
-                f"時段欄位 '{col}' 格式錯誤，應為 '<日期或天別>_a/b/c/d'（例如 12/06_a）。")
+                f"時段欄位 '{col}' 格式錯誤，應為 '<日期或天別>_{'/'.join(VALID_PERIODS)}'（例如 12/06_a）。")
         else:
             day_label, period = match.group(1), match.group(2).lower()
             parsed_slots[col] = (day_label, period)
@@ -141,28 +141,32 @@ def validate_metrics_csv(
     if errors:
         return ValidationResult(is_valid=False, errors=errors, warnings=warnings)
 
-    cleaned_df = df[[id_col, *METRIC_COLUMNS]].copy()
+    cleaned_df = df[[id_col, *METRIC_COLUMNS]].reset_index(drop=True)
+    numeric_cols: Dict[str, List[float]] = {}
     for col in METRIC_COLUMNS:
+        values: List[float] = []
         for idx, val in enumerate(cleaned_df[col]):
             pid = cleaned_df.loc[idx, id_col]
             if pd.isna(val) or str(val).strip() == "":
-                cleaned_df.loc[idx, col] = 0.0
+                values.append(0.0)
                 warnings.append(
                     f"第 {idx + 2} 列（選手 {pid}）指標 '{col}' 為空白，已預設補 0。"
                 )
             else:
                 try:
-                    cleaned_df.loc[idx, col] = float(str(val).strip())
+                    values.append(float(str(val).strip()))
                 except ValueError:
+                    values.append(float("nan"))
                     errors.append(
                         f"第 {idx + 2} 列（選手 {pid}）指標 '{col}' 數值錯誤：'{val}' 不是有效數字。"
                     )
+        numeric_cols[col] = values
 
     if errors:
         return ValidationResult(is_valid=False, errors=errors, warnings=warnings)
 
-    for col in METRIC_COLUMNS:
-        cleaned_df[col] = cleaned_df[col].astype(float)
+    # 以新的 float 欄位取代原本的字串欄位（pandas 3 不允許把 float 寫進字串欄位）
+    cleaned_df = cleaned_df[[id_col]].assign(**numeric_cols)
 
     return ValidationResult(is_valid=True, warnings=warnings, data=cleaned_df)
 
@@ -205,10 +209,10 @@ def load_and_validate_all(
 
 
 def generate_template_csvs(days: Iterable[str] = ("Day1", "Day2")) -> Tuple[str, str]:
-
+    days = list(days)
     slot_headers = [f"{day}_{p}" for day in days for p in VALID_PERIODS]
     sched_cols = ["player_id", *slot_headers]
-    sample_row = ["P01", *(["TRUE", "FALSE", "TRUE", "FALSE"] * len(list(days)))]
+    sample_row = ["P01", *(("TRUE" if i % 2 == 0 else "FALSE") for i in range(len(slot_headers)))]
     sched_df = pd.DataFrame([sample_row], columns=sched_cols)
 
     metric_cols = ["player_id", *METRIC_COLUMNS]

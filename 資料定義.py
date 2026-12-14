@@ -6,6 +6,9 @@ STATUS_AVAILABLE = "available"
 STATUS_UNAVAILABLE = "unavailable"
 STATUS_LEAVE = "leave"
 
+# 每日時段代號（時間表欄位格式為 '<日期或天別>_<時段代號>'，例如 12/06_a）
+VALID_PERIODS = ("a", "b", "c", "d")
+
 # 能力量化指標欄位（對應能力評估表代號 a~g）
 METRIC_COLUMNS = ("a", "b", "c", "d", "e", "f", "g")
 
